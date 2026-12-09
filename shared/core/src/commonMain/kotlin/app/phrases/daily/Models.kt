@@ -8,7 +8,23 @@ data class User(val name: String, val email: String)
 data class Account(val name: String, val email: String, val premium: Boolean = false, val expiresAt: String? = null)
 
 @Serializable
-data class Quote(val id: Int, val text: String, val category: String)
+data class Quote(val id: Int, val text: String, val category: String, val custom: Boolean = false)
+
+/** Frase escrita pelo próprio usuário. */
+@Serializable
+data class CustomQuote(val id: Int, val text: String, val category: String)
+
+@Serializable
+data class CustomQuotes(val items: List<CustomQuote>, val limit: Int, val maxLength: Int, val premium: Boolean)
+
+@Serializable
+data class CustomQuoteRequest(val text: String, val category: String)
+
+/** Como as frases próprias entram na rotação. */
+object CustomMode {
+    const val MIXED = "MIXED"
+    const val ONLY_MINE = "ONLY_MINE"
+}
 
 @Serializable
 data class Message(val date: String, val time: String, val quote: Quote)
@@ -26,6 +42,7 @@ data class Preferences(
     val premium: Boolean,
     val limit: Int,
     val options: List<CategoryOption>,
+    val customMode: String = CustomMode.MIXED,
 ) {
     fun categoryName(id: String): String = options.firstOrNull { it.id == id }?.name ?: id
 }
@@ -37,6 +54,7 @@ data class PreferencesRequest(
     val periods: List<String>,
     val times: List<String>,
     val categories: List<String>,
+    val customMode: String,
 )
 
 /** Os planos à venda. Preço e teste grátis vêm da loja; os ids são os mesmos na Apple e no Google. */

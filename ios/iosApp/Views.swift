@@ -125,10 +125,13 @@ private struct QuoteCard: View {
             Text(quote.text).font(.title2)
             HStack(spacing: 24) {
                 Spacer()
-                Button { Task { await model.toggle(quote) } } label: {
-                    Image(systemName: favorite ? "heart.fill" : "heart")
+                // Frase própria não vai para os favoritos: ela já é sua.
+                if !quote.custom {
+                    Button { Task { await model.toggle(quote) } } label: {
+                        Image(systemName: favorite ? "heart.fill" : "heart")
+                    }
+                    .accessibilityLabel(favorite ? "Remover dos favoritos" : "Favoritar")
                 }
-                .accessibilityLabel(favorite ? "Remover dos favoritos" : "Favoritar")
                 ShareLink(item: model.quotes.shareText(quote: quote)) {
                     Image(systemName: "square.and.arrow.up")
                 }
@@ -166,6 +169,7 @@ struct SettingsView: View {
             Section {
                 NavigationLink(model.premium ? "Minha assinatura" : "Conhecer o Premium") { PremiumView() }
                 NavigationLink("Mensagens e horários") { SetupView(preferences: home.preferences) }
+                NavigationLink("Minhas frases") { CustomQuotesView(preferences: home.preferences) }
                 if let url = URL(string: model.quotes.privacyUrl) { Link("Política de privacidade", destination: url) }
             }
             Section {

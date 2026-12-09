@@ -14,6 +14,10 @@ export const PERIODS = ['MORNING', 'AFTERNOON', 'NIGHT'];
 
 export const LIMITS = { free: 3, premium: 10 };
 
+// Frases próprias: limite por plano e tamanho máximo do texto.
+export const CUSTOM = { free: 10, premium: 500, maxLength: 280 };
+export const CUSTOM_MODES = ['MIXED', 'ONLY_MINE'];
+
 // Os mesmos ids precisam existir na App Store e no Google Play.
 export const PRODUCTS = ['premium_monthly', 'premium_semiannual', 'premium_yearly'];
 

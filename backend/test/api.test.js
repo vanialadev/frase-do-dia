@@ -235,3 +235,56 @@ test('o servidor sobe só com as configurações básicas (sem injetar verificad
   assert.equal((await bare.inject({ method: 'GET', url: '/me', headers: { authorization: 'Bearer a.b.c' } })).statusCode, 401);
   await bare.close();
 });
+
+test('frases próprias: limite grátis, só o dono vê e entram no plano e nos avisos', async () => {
+  const token = await newUser();
+  const other = await newUser();
+  await call('GET', '/me', null, other);
+  const made = await call('POST', '/custom-quotes', { text: '  Eu consigo.  ', category: 'MOTIVACAO' }, token);
+  assert.equal(made.statusCode, 201);
+  assert.equal(made.json().text, 'Eu consigo.');
+  assert.equal((await call('POST', '/custom-quotes', { text: '   ', category: 'MOTIVACAO' }, token)).statusCode, 400);
+  assert.equal((await call('POST', '/custom-quotes', { text: 'x'.repeat(281), category: 'MOTIVACAO' }, token)).statusCode, 400);
+  assert.equal((await call('POST', '/custom-quotes', { text: 'Foco', category: 'FOCO' }, token)).statusCode, 402);
+
+  // Outra conta não vê, não edita e não apaga.
+  assert.equal((await call('GET', '/custom-quotes', null, other)).json().items.length, 0);
+  assert.equal((await call('PUT', `/custom-quotes/${made.json().id}`, { text: 'roubada', category: 'MOTIVACAO' }, other)).statusCode, 404);
+  await call('DELETE', `/custom-quotes/${made.json().id}`, null, other);
+  assert.equal((await call('GET', '/custom-quotes', null, token)).json().items.length, 1);
+
+  // Chega ao limite grátis.
+  for (let i = 1; i < 10; i++) await call('POST', '/custom-quotes', { text: `Minha frase ${i}`, category: 'REFLEXAO' }, token);
+  assert.equal((await call('POST', '/custom-quotes', { text: 'a 11ª', category: 'REFLEXAO' }, token)).statusCode, 402);
+  assert.equal((await call('GET', '/custom-quotes', null, token)).json().limit, 10);
+
+  // "Só as minhas": todas as mensagens do plano são próprias.
+  await call('PUT', '/preferences', { perDay: 3, periods: ['MORNING', 'AFTERNOON', 'NIGHT'], times: [], categories: [], customMode: 'ONLY_MINE' }, token);
+  const plan = (await call('GET', '/schedule?from=2026-12-09&days=3', null, token)).json();
+  assert.equal(plan.length, 9);
+  assert.ok(plan.every((m) => m.quote.custom && m.quote.id < 0));
+  assert.equal((await call('GET', '/preferences', null, token)).json().customMode, 'ONLY_MINE');
+
+  // Misturadas: aparecem frases do catálogo e próprias.
+  await call('PUT', '/preferences', { perDay: 3, periods: ['MORNING', 'AFTERNOON', 'NIGHT'], times: [], categories: [], customMode: 'MIXED' }, token);
+  const mixed = (await call('GET', '/schedule?from=2026-12-09&days=10', null, token)).json();
+  assert.ok(mixed.some((m) => m.quote.custom) && mixed.some((m) => !m.quote.custom));
+
+  // Favoritar frase própria não existe.
+  assert.equal((await call('PUT', `/favorites/${plan[0].quote.id}`, null, token)).statusCode, 400);
+
+  // Avisos pelo Firebase também usam as frases próprias.
+  await call('PUT', '/preferences', { perDay: 1, periods: ['MORNING'], times: [], categories: [], customMode: 'ONLY_MINE' }, token);
+  const fcm = 'fcm-proprias-' + randomBytes(10).toString('hex');
+  await call('PUT', '/devices', { token: fcm, timezone: 'America/Sao_Paulo', platform: 'ANDROID' }, token);
+  const sent = [];
+  await sendDue({ db, send: async (m) => { sent.push(m); return true; }, at: new Date('2026-12-09T12:00:00Z'), log: console });
+  const mine = sent.find((m) => m.token === fcm);
+  const own = (await call('GET', '/custom-quotes', null, token)).json().items.map((q) => q.text);
+  assert.ok(mine && own.includes(mine.body));
+
+  // Excluir a conta apaga as frases.
+  await call('DELETE', '/me', null, token);
+  const { rows } = await db.query("SELECT count(*)::int AS n FROM custom_quotes WHERE text LIKE 'Minha frase%'");
+  assert.equal(rows[0].n, 0);
+});

@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String) { TODAY("Hoje"), FAVORITES("Favoritos"), SETTINGS("Ajustes") }
 
-private enum class Overlay { NONE, SETUP, PREMIUM }
+private enum class Overlay { NONE, SETUP, PREMIUM, CUSTOM }
 
 @Composable
 fun PhrasesApp(api: Api, auth: AuthRepository, quotes: QuotesRepository, theme: ThemeMode, onTheme: (ThemeMode) -> Unit) {
@@ -160,6 +160,14 @@ private fun SignedIn(user: User, auth: AuthRepository, quotes: QuotesRepository,
                     scope.launch { refresh() }
                 }
 
+                overlay == Overlay.CUSTOM -> CustomQuotesScreen(
+                    preferences = data.preferences,
+                    quotes = quotes,
+                    onPremium = { overlay = Overlay.PREMIUM },
+                    onChanged = { scope.launch { refresh() } },
+                    onBack = { overlay = Overlay.NONE },
+                )
+
                 overlay == Overlay.SETUP || !data.preferences.configured -> SetupScreen(
                     preferences = data.preferences,
                     quotes = quotes,
@@ -180,6 +188,7 @@ private fun SignedIn(user: User, auth: AuthRepository, quotes: QuotesRepository,
                     theme = theme,
                     onTheme = onTheme,
                     onSetup = { overlay = Overlay.SETUP },
+                    onCustom = { overlay = Overlay.CUSTOM },
                     onPremium = { overlay = Overlay.PREMIUM },
                     onSignOut = onSignOut,
                     onDelete = { scope.launch { auth.deleteAccount()?.let(::message) ?: onSignOut() } },

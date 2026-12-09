@@ -1,4 +1,4 @@
-import { CATEGORIES } from './catalog.js';
+import { quotesFor } from './quotes.js';
 import { buildSchedule, DEFAULTS, effective } from './schedule.js';
 
 /** Data e hora de agora no fuso do aparelho. */
@@ -13,24 +13,23 @@ export function localMoment(timezone, at = new Date()) {
 /** Envia os avisos que estão no horário. Chamado uma vez por minuto. */
 export async function sendDue({ db, send, at = new Date(), log = console }) {
   const { rows: devices } = await db.query(
-    `SELECT d.token, d.user_id, d.timezone, p.per_day, p.periods, p.times, p.categories,
+    `SELECT d.token, d.user_id, d.timezone, p.per_day, p.periods, p.times, p.categories, p.custom_mode,
             EXISTS (SELECT 1 FROM subscriptions s WHERE s.user_id = d.user_id AND s.expires_at > now()) AS premium
      FROM devices d JOIN preferences p ON p.user_id = d.user_id`,
   );
   if (!devices.length) return 0;
-  const { rows: all } = await db.query('SELECT id, text, category, period FROM quotes WHERE active');
   let sent = 0;
   for (const device of devices) {
     try {
       let moment;
       try { moment = localMoment(device.timezone, at); } catch { continue; }
-      const open = CATEGORIES.filter((c) => device.premium || !c.premium).map((c) => c.id);
       const preferences = effective({
         ...DEFAULTS, perDay: device.per_day, periods: JSON.parse(device.periods),
-        times: JSON.parse(device.times), categories: JSON.parse(device.categories),
+        times: JSON.parse(device.times), categories: JSON.parse(device.categories), customMode: device.custom_mode,
       }, device.premium);
+      const quotes = await quotesFor({ db, userId: device.user_id, premium: device.premium, customMode: preferences.customMode });
       const [message] = buildSchedule({
-        userId: device.user_id, from: moment.date, days: 1, preferences, quotes: all.filter((q) => open.includes(q.category)),
+        userId: device.user_id, from: moment.date, days: 1, preferences, quotes,
       }).filter((m) => m.time === moment.time);
       if (!message) continue;
       // O registro é gravado antes: se o envio falhar, melhor perder um aviso do que mandar dois.

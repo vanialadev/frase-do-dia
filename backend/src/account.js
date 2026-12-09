@@ -1,4 +1,5 @@
-import { CATEGORIES, LIMITS, PERIODS } from './catalog.js';
+import { CATEGORIES, CUSTOM, CUSTOM_MODES, LIMITS, PERIODS } from './catalog.js';
+import { quotesFor } from './quotes.js';
 import { buildSchedule, DEFAULTS, effective } from './schedule.js';
 import { PurchaseError } from './stores.js';
 
@@ -37,6 +38,7 @@ export async function accountRoutes(app, { db, verifyIdToken, verifyApple, verif
       periods: JSON.parse(row.periods),
       times: JSON.parse(row.times),
       categories: JSON.parse(row.categories),
+      customMode: row.custom_mode,
       configured: true,
     };
   }
@@ -44,9 +46,10 @@ export async function accountRoutes(app, { db, verifyIdToken, verifyApple, verif
   async function preferencesView(userId) {
     const saved = await savedPreferences(userId);
     const { premium } = await subscription(userId);
-    const { perDay, periods, times, categories } = effective(saved, premium);
+    const { perDay, periods, times, categories, customMode } = effective(saved, premium);
     return {
       configured: saved.configured,
+      customMode,
       perDay,
       periods,
       times,
@@ -112,12 +115,13 @@ export async function accountRoutes(app, { db, verifyIdToken, verifyApple, verif
         periods: { type: 'array', minItems: 1, uniqueItems: true, items: { enum: PERIODS } },
         times: { type: 'array', maxItems: LIMITS.premium, uniqueItems: true, items: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' } },
         categories: { type: 'array', uniqueItems: true, items: { enum: CATEGORIES.map((c) => c.id) } },
+        customMode: { enum: CUSTOM_MODES },
       },
     },
   };
 
   app.put('/preferences', { schema: preferencesSchema }, async (request, reply) => {
-    const { perDay, periods, times, categories } = request.body;
+    const { perDay, periods, times, categories, customMode = 'MIXED' } = request.body;
     const { premium } = await subscription(request.account.id);
     const locked = categories.some((id) => CATEGORIES.find((c) => c.id === id).premium);
     if (!premium && (perDay > LIMITS.free || times.length || locked)) {
@@ -127,9 +131,9 @@ export async function accountRoutes(app, { db, verifyIdToken, verifyApple, verif
       return reply.code(400).send({ error: 'Escolha um horário para cada mensagem.' });
     }
     await db.query(
-      `INSERT INTO preferences (user_id, per_day, periods, times, categories) VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (user_id) DO UPDATE SET per_day = $2, periods = $3, times = $4, categories = $5`,
-      [request.account.id, perDay, JSON.stringify(periods), JSON.stringify(times), JSON.stringify(categories)],
+      `INSERT INTO preferences (user_id, per_day, periods, times, categories, custom_mode) VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (user_id) DO UPDATE SET per_day = $2, periods = $3, times = $4, categories = $5, custom_mode = $6`,
+      [request.account.id, perDay, JSON.stringify(periods), JSON.stringify(times), JSON.stringify(categories), customMode],
     );
     return preferencesView(request.account.id);
   });
@@ -151,10 +155,69 @@ export async function accountRoutes(app, { db, verifyIdToken, verifyApple, verif
     const { premium } = await subscription(id);
     const preferences = effective(await savedPreferences(id), premium);
     // Frases exclusivas nunca saem para quem não é Premium, nem como reserva.
-    const open = CATEGORIES.filter((c) => premium || !c.premium).map((c) => c.id);
-    const { rows } = await db.query('SELECT id, text, category, period FROM quotes WHERE active');
-    const quotes = rows.filter((q) => open.includes(q.category));
+    const quotes = await quotesFor({ db, userId: id, premium, customMode: preferences.customMode });
     return buildSchedule({ userId: id, from: request.query.from, days: request.query.days, preferences, quotes });
+  });
+
+  // --- Frases próprias ---
+  const customBody = {
+    type: 'object',
+    required: ['text', 'category'],
+    properties: {
+      text: { type: 'string', minLength: 1, maxLength: CUSTOM.maxLength },
+      category: { enum: CATEGORIES.map((c) => c.id) },
+    },
+  };
+  const customId = { type: 'object', properties: { id: { type: 'integer', minimum: 1, maximum: 2147483647 } } };
+
+  const customLimit = (premium) => (premium ? CUSTOM.premium : CUSTOM.free);
+
+  /** Confere texto e categoria; devolve a mensagem de erro ou null. */
+  function customProblem(text, category, premium) {
+    if (!text.trim()) return { code: 400, error: 'Escreva alguma coisa.' };
+    if (!premium && CATEGORIES.find((c) => c.id === category).premium) return { code: 402, error: 'Essa categoria faz parte do Premium.' };
+    return null;
+  }
+
+  app.get('/custom-quotes', async (request) => {
+    const { premium } = await subscription(request.account.id);
+    const { rows } = await db.query('SELECT id, text, category FROM custom_quotes WHERE user_id = $1 ORDER BY id DESC', [request.account.id]);
+    return { items: rows, limit: customLimit(premium), maxLength: CUSTOM.maxLength, premium };
+  });
+
+  app.post('/custom-quotes', { schema: { body: customBody } }, async (request, reply) => {
+    const { premium } = await subscription(request.account.id);
+    const text = request.body.text.trim();
+    const problem = customProblem(text, request.body.category, premium);
+    if (problem) return reply.code(problem.code).send({ error: problem.error });
+    const created = await db.tx(async (tx) => {
+      const { rows: count } = await tx.query('SELECT count(*)::int AS n FROM custom_quotes WHERE user_id = $1', [request.account.id]);
+      if (count[0].n >= customLimit(premium)) return null;
+      const { rows } = await tx.query(
+        'INSERT INTO custom_quotes (user_id, text, category) VALUES ($1, $2, $3) RETURNING id, text, category',
+        [request.account.id, text, request.body.category],
+      );
+      return rows[0];
+    });
+    if (!created) return reply.code(402).send({ error: 'Você chegou ao limite de frases. O Premium libera mais.' });
+    return reply.code(201).send(created);
+  });
+
+  app.put('/custom-quotes/:id', { schema: { params: customId, body: customBody } }, async (request, reply) => {
+    const { premium } = await subscription(request.account.id);
+    const text = request.body.text.trim();
+    const problem = customProblem(text, request.body.category, premium);
+    if (problem) return reply.code(problem.code).send({ error: problem.error });
+    const { rows } = await db.query(
+      'UPDATE custom_quotes SET text = $3, category = $4 WHERE id = $1 AND user_id = $2 RETURNING id, text, category',
+      [request.params.id, request.account.id, text, request.body.category],
+    );
+    return rows[0] ?? reply.code(404).send({ error: 'Frase não encontrada.' });
+  });
+
+  app.delete('/custom-quotes/:id', { schema: { params: customId } }, async (request, reply) => {
+    await db.query('DELETE FROM custom_quotes WHERE id = $1 AND user_id = $2', [request.params.id, request.account.id]);
+    return reply.code(204).send();
   });
 
   app.get('/favorites', async (request) => {

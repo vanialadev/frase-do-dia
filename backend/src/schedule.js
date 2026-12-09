@@ -4,7 +4,7 @@ import { CATEGORIES, LIMITS, PERIODS } from './catalog.js';
 // Janelas em minutos a partir da meia-noite.
 const WINDOWS = { MORNING: [7 * 60, 11 * 60], AFTERNOON: [12 * 60, 17 * 60], NIGHT: [18 * 60, 22 * 60] };
 
-export const DEFAULTS = { perDay: 1, periods: ['MORNING'], times: [], categories: [] };
+export const DEFAULTS = { perDay: 1, periods: ['MORNING'], times: [], categories: [], customMode: 'MIXED' };
 
 const clock = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
@@ -19,6 +19,7 @@ export function effective(preferences, premium) {
     periods: preferences.periods,
     times: premium ? preferences.times : [],
     categories: chosen.length ? chosen : allowed,
+    customMode: preferences.customMode ?? 'MIXED',
   };
 }
 
@@ -46,7 +47,8 @@ const addDays = (date, days) => new Date(Date.parse(date) + days * 86_400_000).t
 export function buildSchedule({ userId, from, days, preferences, quotes }) {
   const order = (q) => createHash('sha256').update(`${userId}:${q.id}`).digest('hex');
   const sorted = [...quotes].sort((a, b) => order(a).localeCompare(order(b)));
-  const chosen = sorted.filter((q) => preferences.categories.includes(q.category));
+  // A categoria da frase própria é só um rótulo: ela entra sempre, mesmo fora das categorias marcadas.
+  const chosen = sorted.filter((q) => q.custom || preferences.categories.includes(q.category));
   const times = timesFor(preferences);
   const periods = [...new Set(times.map(periodOf))];
   // Cada período do dia tem o seu próprio monte, para uma frase não sair de manhã e de novo à noite.
@@ -65,8 +67,8 @@ export function buildSchedule({ userId, from, days, preferences, quotes }) {
       const period = periodOf(time);
       const pool = pools[period];
       const samePeriod = times.filter((t) => periodOf(t) === period);
-      const { id, text, category } = pool[(day * samePeriod.length + samePeriod.indexOf(time)) % pool.length];
-      plan.push({ date, time, quote: { id, text, category } });
+      const { id, text, category, custom } = pool[(day * samePeriod.length + samePeriod.indexOf(time)) % pool.length];
+      plan.push({ date, time, quote: { id, text, category, custom: Boolean(custom) } });
     });
   }
   return plan;

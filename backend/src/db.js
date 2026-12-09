@@ -24,6 +24,16 @@ CREATE TABLE IF NOT EXISTS preferences (
   times      text NOT NULL,
   categories text NOT NULL
 );
+-- Frases escritas pelo próprio usuário: só ele vê, e somem junto com a conta.
+CREATE TABLE IF NOT EXISTS custom_quotes (
+  id         integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id    text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text       text NOT NULL,
+  category   text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS custom_quotes_user ON custom_quotes (user_id);
+ALTER TABLE preferences ADD COLUMN IF NOT EXISTS custom_mode text NOT NULL DEFAULT 'MIXED';
 CREATE TABLE IF NOT EXISTS favorites (
   user_id    text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   quote_id   integer NOT NULL REFERENCES quotes(id) ON DELETE CASCADE,

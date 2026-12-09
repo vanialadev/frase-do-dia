@@ -109,7 +109,7 @@ fun SetupScreen(preferences: Preferences, quotes: QuotesRepository, onPremium: (
             modifier = Modifier.fillMaxWidth(),
             onClick = {
                 scope.launch {
-                    notice = quotes.save(perDay, periods.toList(), if (custom) filled else emptyList(), categories.toList())
+                    notice = quotes.save(perDay, periods.toList(), if (custom) filled else emptyList(), categories.toList(), preferences.customMode)
                     if (notice == null) onSaved()
                 }
             },

@@ -87,7 +87,7 @@ struct SetupView: View {
     private func save() async {
         let chosen = custom ? times.prefix(perDay).map { Self.formatter.string(from: $0) } : []
         message = try? await model.quotes.save(
-            perDay: Int32(perDay), periods: Array(periods), times: chosen, categories: Array(categories)
+            perDay: Int32(perDay), periods: Array(periods), times: chosen, categories: Array(categories), customMode: model.home?.preferences.customMode ?? CustomMode.shared.MIXED
         )
         guard message == nil else { return }
         await Push.askPermission()

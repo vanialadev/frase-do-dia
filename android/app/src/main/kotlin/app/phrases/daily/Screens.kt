@@ -68,7 +68,8 @@ private fun QuoteCard(quote: Quote, time: String?, home: Home, quotes: QuotesRep
             Text(listOfNotNull(time, category).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
             Text(quote.text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                IconButton(onClick = { onToggle(quote) }) {
+                // Frase própria não vai para os favoritos: ela já é sua.
+                if (!quote.custom) IconButton(onClick = { onToggle(quote) }) {
                     Icon(
                         if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         contentDescription = if (favorite) "Remover dos favoritos" else "Favoritar",
@@ -90,6 +91,7 @@ fun SettingsScreen(
     theme: ThemeMode,
     onTheme: (ThemeMode) -> Unit,
     onSetup: () -> Unit,
+    onCustom: () -> Unit,
     onPremium: () -> Unit,
     onSignOut: () -> Unit,
     onDelete: () -> Unit,
@@ -106,6 +108,7 @@ fun SettingsScreen(
             Text(if (premium) "Minha assinatura" else "Conhecer o Premium")
         }
         OutlinedButton(onClick = onSetup, modifier = Modifier.fillMaxWidth()) { Text("Mensagens e horários") }
+        OutlinedButton(onClick = onCustom, modifier = Modifier.fillMaxWidth()) { Text("Minhas frases") }
         Text("Tema", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeMode.entries.forEach { mode ->
