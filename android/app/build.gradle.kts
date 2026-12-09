@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.compose)
     implementation(libs.play.services.ads)
+    implementation(libs.ump)
     implementation(libs.billing)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)

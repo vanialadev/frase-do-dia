@@ -9,17 +9,18 @@ App em Kotlin Multiplatform: lógica compartilhada, telas nativas, back-end em N
 | `ios/` | Telas em SwiftUI |
 | `backend/` | API em Node (Fastify + Postgres) |
 
-## Firebase (você cria a conta depois)
+## Firebase (já criado)
 
-O app compila sem o Firebase, mas ninguém consegue entrar até a configuração ser feita.
+Projeto `frase-do-dia-ed00c`, plano grátis. Login por e-mail/senha ativo (recuperação de senha inclusa).
 
-1. Crie um projeto em https://console.firebase.google.com.
-2. **Authentication** > Método de login > ative **E-mail/senha**. A recuperação de senha já é do Firebase.
-3. **Android:** registre o app `app.phrases.daily` e salve o `google-services.json` em `android/app/`.
-4. **iOS:** registre o app `app.phrases.daily` e salve o `GoogleService-Info.plist` em `ios/iosApp/`. Em Cloud Messaging, envie a chave APNs (exige a conta paga da Apple) e ative a capacidade *Push Notifications* no Xcode.
-5. **Back-end** (`backend/.env`):
-   - `FIREBASE_PROJECT_ID`: ID do projeto. Valida o login.
-   - `FIREBASE_SERVICE_ACCOUNT`: conta de serviço em JSON numa linha (Configurações do projeto > Contas de serviço). Envia os avisos.
+- **Android:** `android/app/google-services.json` (fora do git). Para outra máquina: Console do Firebase > Configurações do projeto > app Android > baixar o arquivo.
+- **iOS:** `ios/iosApp/GoogleService-Info.plist` (fora do git). Mesmo caminho no Console, no app Apple.
+- **Back-end:** variáveis `FIREBASE_PROJECT_ID` e `FIREBASE_SERVICE_ACCOUNT` (conta de serviço em JSON numa linha). Estão no painel do Render. Nunca coloque essa chave no git: o repositório é público.
+- **Avisos no iPhone:** ainda desligados. Exigem a conta paga da Apple e uma chave APNs em Firebase > Configurações > Cloud Messaging.
+
+## Back-end no ar
+
+`https://frase-do-dia-api.onrender.com` (Render, plano grátis, definido em `render.yaml`). A senha da página `/admin` está em `ADMIN_PASSWORD`, no painel do Render. O plano grátis dorme após um tempo parado, então os avisos podem atrasar.
 
 ## Rodar
 
@@ -38,8 +39,9 @@ O app compila sem o Firebase, mas ninguém consegue entrar até a configuração
 
 ## Antes de publicar
 
-- Trocar os IDs de teste do AdMob (`android/app/build.gradle.kts`, `ios/Info.plist`, `ios/iosApp/BannerAdView.swift`).
-- Pedir consentimento de anúncios (UMP) e, no iOS, o App Tracking Transparency; adicionar `SKAdNetworkItems`.
+- Trocar os IDs de teste do AdMob (`android/app/build.gradle.kts`, `ios/Info.plist`, `ios/iosApp/BannerAdView.swift`) e configurar a mensagem de consentimento no AdMob (já há o pedido de consentimento e o ATT no código).
+- iOS: adicionar `SKAdNetworkItems` ao `Info.plist` (lista do Google) e criar os produtos de assinatura no App Store Connect.
+- Android: criar os produtos de assinatura no Google Play e a conta de serviço (`GOOGLE_SERVICE_ACCOUNT`) para validar compras.
 - Conferir a política de privacidade (`/privacidade`), o identificador final do app (`app.phrases.daily`) e o ícone.
-- Hospedar o back-end num servidor que não durma, com `NODE_ENV=production` e sem `ALLOW_TEST_PURCHASES`.
+- O Postgres grátis do Render expira em cerca de 30 dias: migrar para outro banco ou plano pago.
 - Atualizar versões exigidas pelas lojas (target SDK no Android, Xcode no iOS).

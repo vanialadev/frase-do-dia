@@ -20,6 +20,7 @@ compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-icons = { module = "androidx.compose.material:material-icons-core" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 lifecycle-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+ump = { module = "com.google.android.ump:user-messaging-platform", version = "3.1.0" }
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playServicesAds" }
 billing = { module = "com.android.billingclient:billing-ktx", version.ref = "billing" }
 ktor-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }

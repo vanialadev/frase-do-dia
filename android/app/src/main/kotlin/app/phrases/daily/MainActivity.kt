@@ -14,12 +14,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.google.android.gms.ads.MobileAds
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
+    private val adsStarted = AtomicBoolean(false)
+
+    /** Pede o consentimento (LGPD/GDPR) antes de iniciar os anúncios. */
+    private fun requestAdConsent() {
+        val consent = UserMessagingPlatform.getConsentInformation(this)
+        fun startAds() {
+            if (consent.canRequestAds() && adsStarted.compareAndSet(false, true)) MobileAds.initialize(this)
+        }
+        consent.requestConsentInfoUpdate(
+            this,
+            ConsentRequestParameters.Builder().build(),
+            { UserMessagingPlatform.loadAndShowConsentFormIfRequired(this) { startAds() } },
+            { startAds() },
+        )
+        // Quem já deu o consentimento antes não espera a rede.
+        startAds()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        MobileAds.initialize(this)
+        requestAdConsent()
         Push.createChannel(this)
         val gateway = FirebaseAuthGateway(applicationContext)
         val api = Api(BuildConfig.API_URL, gateway)
