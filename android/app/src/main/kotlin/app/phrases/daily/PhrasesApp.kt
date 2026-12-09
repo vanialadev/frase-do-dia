@@ -62,6 +62,7 @@ fun PhrasesApp(api: Api, auth: AuthRepository, quotes: QuotesRepository, theme: 
             // Para de receber os avisos desta conta neste aparelho antes de sair.
             scope.launch {
                 Push.unregister(context, quotes)
+                WidgetData.clear(context)
                 auth.logout()
                 user = null
             }
@@ -85,6 +86,7 @@ private fun SignedIn(user: User, auth: AuthRepository, quotes: QuotesRepository,
         error = result.error
         result.home?.let {
             home = it
+            WidgetData.save(context.applicationContext, it)
             if (it.preferences.configured) Push.register(context.applicationContext, quotes)
         }
     }

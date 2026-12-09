@@ -30,6 +30,7 @@ final class AppModel: ObservableObject {
         error = result.error
         if let loaded = result.home {
             home = loaded
+            WidgetStore.save(home: loaded)
             if loaded.preferences.configured { await Push.register(quotes: quotes) }
         }
     }
@@ -61,6 +62,7 @@ final class AppModel: ObservableObject {
     }
 
     private func clear() {
+        WidgetStore.clear()
         user = nil
         home = nil
     }

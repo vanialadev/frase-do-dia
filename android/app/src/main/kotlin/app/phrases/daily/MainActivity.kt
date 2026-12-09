@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
                     PhrasesApp(api, auth, quotes, theme) {
                         theme = it
                         themes.write(it)
+                        PhraseWidget.refreshAll(applicationContext)
                     }
                 }
             }
