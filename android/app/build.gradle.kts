@@ -34,6 +34,9 @@ android {
             buildConfigField("String", "API_URL", "\"$apiUrl\"")
         }
         release {
+            // IDs reais do AdMob (app Frase do Dia). No debug ficam os IDs de teste do Google.
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-5596348008142385~4652487339"
+            resValue("string", "admob_banner_id", "ca-app-pub-5596348008142385/5185297813")
             val apiUrl = providers.gradleProperty("apiUrl").getOrElse("https://frase-do-dia-api.onrender.com")
             buildConfigField("String", "API_URL", "\"$apiUrl\"")
         }

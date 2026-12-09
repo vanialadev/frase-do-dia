@@ -2,8 +2,12 @@ import GoogleMobileAds
 import SwiftUI
 
 struct BannerAdView: UIViewRepresentable {
-    // ID de TESTE do AdMob. Antes de publicar, troque pelo seu (e o app ID no Info.plist).
+    // Debug usa o ID de TESTE do Google; o release usa o ID real do AdMob (nunca clique nos próprios anúncios reais).
+    #if DEBUG
     private let unitID = "ca-app-pub-3940256099942544/2934735716"
+    #else
+    private let unitID = "ca-app-pub-5596348008142385/7905336637"
+    #endif
 
     func makeUIView(context: Context) -> BannerView {
         let banner = BannerView(adSize: AdSizeBanner)

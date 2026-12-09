@@ -30,6 +30,7 @@
 			CODE_SIGN_STYLE = Automatic;
 			FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../shared/umbrella/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)");
 			GENERATE_INFOPLIST_FILE = NO;
+			ADMOB_APP_ID = "ca-app-pub-3940256099942544~1458002511";
 			INFOPLIST_FILE = Info.plist;
 			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 			OTHER_LDFLAGS = ("$(inherited)", "-ObjC", "-framework", Shared);
@@ -46,6 +47,7 @@
 			CODE_SIGN_STYLE = Automatic;
 			FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../shared/umbrella/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)");
 			GENERATE_INFOPLIST_FILE = NO;
+			ADMOB_APP_ID = "ca-app-pub-5596348008142385~8577747917";
 			INFOPLIST_FILE = Info.plist;
 			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 			OTHER_LDFLAGS = ("$(inherited)", "-ObjC", "-framework", Shared);

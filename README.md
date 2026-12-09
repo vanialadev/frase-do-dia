@@ -39,7 +39,7 @@ Projeto `frase-do-dia-ed00c`, plano grátis. Login por e-mail/senha ativo (recup
 
 ## Antes de publicar
 
-- Trocar os IDs de teste do AdMob (`android/app/build.gradle.kts`, `ios/Info.plist`, `ios/iosApp/BannerAdView.swift`) e configurar a mensagem de consentimento no AdMob (já há o pedido de consentimento e o ATT no código).
+- AdMob: os apps Frase do Dia (Android e iOS) e os banners já existem na sua conta e estão ligados ao release (debug usa IDs de teste). Falta completar o perfil de pagamento, vincular as lojas quando o app for publicado e configurar a mensagem de consentimento em Privacidade e mensagens. Novos anúncios podem levar até 1 hora para aparecer.
 - iOS: adicionar `SKAdNetworkItems` ao `Info.plist` (lista do Google) e criar os produtos de assinatura no App Store Connect.
 - Android: criar os produtos de assinatura no Google Play e a conta de serviço (`GOOGLE_SERVICE_ACCOUNT`) para validar compras.
 - Conferir a política de privacidade (`/privacidade`), o identificador final do app (`app.phrases.daily`) e o ícone.

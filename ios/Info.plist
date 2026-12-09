@@ -34,6 +34,6 @@
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Usamos esta permissão para mostrar anúncios mais relevantes para você.</string>
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>$(ADMOB_APP_ID)</string>
 </dict>
 </plist>
