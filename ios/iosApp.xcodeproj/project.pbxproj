@@ -1,0 +1,78 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		A10000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FraseDoDia.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000002 = {isa = PBXFileSystemSynchronizedRootGroup; path = iosApp; sourceTree = "<group>"; };
+		A10000000000000000000003 = {isa = PBXGroup; children = (A10000000000000000000002, A10000000000000000000004); sourceTree = "<group>"; };
+		A10000000000000000000004 = {isa = PBXGroup; children = (A10000000000000000000001); name = Products; sourceTree = "<group>"; };
+		A10000000000000000000005 = {isa = PBXShellScriptBuildPhase; alwaysOutOfDate = 1; buildActionMask = 2147483647; files = (); name = "Compilar módulo shared (Kotlin)"; runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/sh; shellScript = "export JAVA_HOME=\"${JAVA_HOME:-$(/usr/libexec/java_home -v 17+)}\"\ncd \"$SRCROOT/../android\"\n./gradlew :shared:umbrella:embedAndSignAppleFrameworkForXcode\n"; };
+		A10000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000008, A10000000000000000000023, A10000000000000000000024); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000008 = {isa = PBXBuildFile; productRef = A10000000000000000000009; };
+		A10000000000000000000009 = {isa = XCSwiftPackageProductDependency; package = A1000000000000000000000A; productName = GoogleMobileAds; };
+		A1000000000000000000000A = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git"; requirement = {kind = exactVersion; version = 12.0.0; }; };
+		A10000000000000000000020 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git"; requirement = {kind = exactVersion; version = 11.6.0; }; };
+		A10000000000000000000021 = {isa = XCSwiftPackageProductDependency; package = A10000000000000000000020; productName = FirebaseAuth; };
+		A10000000000000000000022 = {isa = XCSwiftPackageProductDependency; package = A10000000000000000000020; productName = FirebaseMessaging; };
+		A10000000000000000000023 = {isa = PBXBuildFile; productRef = A10000000000000000000021; };
+		A10000000000000000000024 = {isa = PBXBuildFile; productRef = A10000000000000000000022; };
+		A1000000000000000000000B = {isa = PBXNativeTarget; buildConfigurationList = A1000000000000000000000D; buildPhases = (A10000000000000000000005, A10000000000000000000006, A10000000000000000000007); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A10000000000000000000002); name = iosApp; packageProductDependencies = (A10000000000000000000009, A10000000000000000000021, A10000000000000000000022); productName = iosApp; productReference = A10000000000000000000001; productType = "com.apple.product-type.application"; };
+		A1000000000000000000000C = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; }; buildConfigurationList = A1000000000000000000000E; developmentRegion = "pt-BR"; hasScannedForEncodings = 0; knownRegions = (en, "pt-BR", Base); mainGroup = A10000000000000000000003; minimizedProjectReferenceProxies = 1; packageReferences = (A1000000000000000000000A, A10000000000000000000020); preferredProjectObjectVersion = 77; productRefGroup = A10000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (A1000000000000000000000B); };
+		A1000000000000000000000D = {isa = XCConfigurationList; buildConfigurations = (A1000000000000000000000F, A10000000000000000000010); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A1000000000000000000000E = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000011, A10000000000000000000012); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A1000000000000000000000F = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+			CODE_SIGN_ENTITLEMENTS = iosApp.entitlements;
+			CODE_SIGN_STYLE = Automatic;
+			FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../shared/umbrella/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)");
+			GENERATE_INFOPLIST_FILE = NO;
+			INFOPLIST_FILE = Info.plist;
+			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+			OTHER_LDFLAGS = ("$(inherited)", "-ObjC", "-framework", Shared);
+			API_URL = "http://localhost:3100";
+			SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			PRODUCT_BUNDLE_IDENTIFIER = app.phrases.daily;
+			PRODUCT_NAME = FraseDoDia;
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = 1;
+		}; };
+		A10000000000000000000010 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			CODE_SIGN_ENTITLEMENTS = iosApp.entitlements;
+			CODE_SIGN_STYLE = Automatic;
+			FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../shared/umbrella/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)");
+			GENERATE_INFOPLIST_FILE = NO;
+			INFOPLIST_FILE = Info.plist;
+			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+			OTHER_LDFLAGS = ("$(inherited)", "-ObjC", "-framework", Shared);
+			API_URL = "https://configure-o-servidor.invalid";
+			PRODUCT_BUNDLE_IDENTIFIER = app.phrases.daily;
+			PRODUCT_NAME = FraseDoDia;
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = 1;
+		}; };
+		A10000000000000000000011 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+			ALWAYS_SEARCH_USER_PATHS = NO;
+			CLANG_ENABLE_MODULES = YES;
+			DEBUG_INFORMATION_FORMAT = dwarf;
+			ENABLE_USER_SCRIPT_SANDBOXING = NO;
+			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			ONLY_ACTIVE_ARCH = YES;
+			SDKROOT = iphoneos;
+			SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+		}; };
+		A10000000000000000000012 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			ALWAYS_SEARCH_USER_PATHS = NO;
+			CLANG_ENABLE_MODULES = YES;
+			DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+			ENABLE_USER_SCRIPT_SANDBOXING = NO;
+			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			SDKROOT = iphoneos;
+			SWIFT_COMPILATION_MODE = wholemodule;
+			VALIDATE_PRODUCT = YES;
+		}; };
+	};
+	rootObject = A1000000000000000000000C;
+}

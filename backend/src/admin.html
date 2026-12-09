@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Frase do Dia</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  input, select, textarea, button { font: inherit; padding: .6rem; border-radius: .5rem; border: 1px solid #ccc; box-sizing: border-box; }
+  textarea, input[type=password], input[type=search] { width: 100%; margin-top: .6rem; }
+  select, button { margin-top: .6rem; }
+  button { background: #5b4b8a; color: #fff; border: 0; cursor: pointer; }
+  li { display: flex; gap: .8rem; align-items: center; justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid #eee; }
+  li.off span { opacity: .4; text-decoration: line-through; }
+  ul { padding: 0; } small { color: #666; }
+</style>
+<h1>Frases</h1>
+<form id="login">
+  <input type="password" id="password" required placeholder="Senha de admin" autocomplete="current-password">
+  <button>Entrar</button>
+</form>
+<main hidden>
+  <form id="add">
+    <textarea id="text" rows="5" required placeholder="Uma frase por linha"></textarea>
+    <select id="category"></select>
+    <select id="period">
+      <option value="ANY">Qualquer hora</option>
+      <option value="MORNING">Manhã</option>
+      <option value="AFTERNOON">Tarde</option>
+      <option value="NIGHT">Noite</option>
+    </select>
+    <button>Publicar</button>
+  </form>
+  <input type="search" id="search" placeholder="Procurar">
+  <p id="total"></p>
+  <ul id="list"></ul>
+</main>
+<p role="status"></p>
+<script>
+  const $ = (selector) => document.querySelector(selector);
+  const status = $('[role=status]');
+  let password = '';
+  let quotes = [];
+
+  async function api(method, url, body) {
+    const headers = { 'x-admin-password': password };
+    if (body) headers['content-type'] = 'application/json';
+    const response = await fetch(url, { method, headers, body: body && JSON.stringify(body) });
+    const data = response.status === 204 ? null : await response.json();
+    if (!response.ok) { status.textContent = data.error; throw new Error(data.error); }
+    return data;
+  }
+
+  function render() {
+    const term = $('#search').value.toLowerCase();
+    const shown = quotes.filter((q) => q.text.toLowerCase().includes(term));
+    $('#total').textContent = `${shown.length} de ${quotes.length} frases`;
+    $('#list').replaceChildren(...shown.map((quote) => {
+      const item = document.createElement('li');
+      if (!quote.active) item.className = 'off';
+      const label = document.createElement('span');
+      const tag = document.createElement('small');
+      tag.textContent = ` ${quote.category} · ${quote.period}`;
+      label.append(quote.text, tag);
+      const button = document.createElement('button');
+      button.textContent = quote.active ? 'Desativar' : 'Ativar';
+      button.onclick = async () => { await api('PUT', `/admin/quotes/${quote.id}`, { active: !quote.active }); await load(); };
+      item.append(label, button);
+      return item;
+    }));
+  }
+
+  async function load() {
+    const data = await api('GET', '/admin/quotes');
+    quotes = data.quotes;
+    if (!$('#category').options.length) {
+      $('#category').append(...data.categories.map((c) => new Option(c.premium ? `${c.name} (Premium)` : c.name, c.id)));
+    }
+    render();
+  }
+
+  $('#login').onsubmit = async (event) => {
+    event.preventDefault();
+    password = $('#password').value;
+    await load();
+    status.textContent = '';
+    $('#login').hidden = true;
+    $('main').hidden = false;
+  };
+  $('#add').onsubmit = async (event) => {
+    event.preventDefault();
+    const result = await api('POST', '/admin/quotes', { text: $('#text').value, category: $('#category').value, period: $('#period').value });
+    status.textContent = `${result.added} publicada(s), ${result.ignored} repetida(s).`;
+    $('#text').value = '';
+    await load();
+  };
+  $('#search').oninput = render;
+</script>
+</html>

@@ -1,0 +1,14 @@
+.DS_Store
+node_modules/
+.env
+.data/
+build/
+.gradle/
+.kotlin/
+local.properties
+*.iml
+.idea/
+xcuserdata/
+DerivedData/
+google-services.json
+GoogleService-Info.plist
