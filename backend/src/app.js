@@ -7,7 +7,7 @@ import { idTokenVerifier } from './firebase.js';
 import { googleVerifier, verifyAppleTransaction } from './stores.js';
 
 export async function buildApp({
-  db, mailer, jwtSecret, adminPassword = '', appUrl = 'http://localhost:3100', authLimit = 10, logger = false,
+  db, firebaseProjectId = '', adminPassword = '', logger = false,
   trustProxy = false, allowTestPurchases = false, googleServiceAccount = '',
   verifyIdToken = idTokenVerifier({ projectId: firebaseProjectId }),
   verifyApple = (jws) => verifyAppleTransaction(jws, { allowTest: allowTestPurchases }),

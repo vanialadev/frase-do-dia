@@ -227,3 +227,11 @@ test('ID token do Firebase: aceita o certo e recusa o resto', async () => {
   const forged = Buffer.from(JSON.stringify({ aud: 'meu-projeto', iss: 'https://securetoken.google.com/meu-projeto', sub: 'admin', exp: 9e9, iat: 1 })).toString('base64url');
   await assert.rejects(verify(`${head}.${forged}.${signature}`));
 });
+
+test('o servidor sobe só com as configurações básicas (sem injetar verificadores)', async () => {
+  const bare = await buildApp({ db, adminPassword: 'x'.repeat(12) });
+  assert.equal((await bare.inject({ method: 'GET', url: '/health' })).statusCode, 200);
+  // Sem FIREBASE_PROJECT_ID ninguém entra, mas o servidor não cai.
+  assert.equal((await bare.inject({ method: 'GET', url: '/me', headers: { authorization: 'Bearer a.b.c' } })).statusCode, 401);
+  await bare.close();
+});
