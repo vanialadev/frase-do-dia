@@ -68,6 +68,8 @@ class Api(private val baseUrl: String, private val tokens: TokenProvider, engine
     suspend fun savePreferences(request: PreferencesRequest): Preferences = send(HttpMethod.Put, "/preferences", request).body()
     suspend fun schedule(from: String, days: Int): List<Message> = send(HttpMethod.Get, "/schedule?from=$from&days=$days").body()
 
+    suspend fun openStreak(day: String): Streak = send(HttpMethod.Post, "/streak/open", StreakRequest(day)).body()
+
     suspend fun customQuotes(): CustomQuotes = send(HttpMethod.Get, "/custom-quotes").body()
     suspend fun addCustomQuote(request: CustomQuoteRequest): CustomQuote = send(HttpMethod.Post, "/custom-quotes", request).body()
     suspend fun updateCustomQuote(id: Int, request: CustomQuoteRequest): CustomQuote = send(HttpMethod.Put, "/custom-quotes/$id", request).body()

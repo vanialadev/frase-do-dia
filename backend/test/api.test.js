@@ -288,3 +288,57 @@ test('frases próprias: limite grátis, só o dono vê e entram no plano e nos a
   const { rows } = await db.query("SELECT count(*)::int AS n FROM custom_quotes WHERE text LIKE 'Minha frase%'");
   assert.equal(rows[0].n, 0);
 });
+
+test('sequência: conta dias, perdoa um dia perdido, ignora repetição e nunca deixa adiantar', async () => {
+  const { openDay, EMPTY } = await import('../src/streak.js');
+  let r = openDay(EMPTY, '2026-12-01', false);
+  assert.equal(r.state.current, 1);
+  assert.equal(openDay(r.state, '2026-12-01', false).openedToday, false);
+  r = openDay(r.state, '2026-12-02', false);
+  assert.equal(r.state.current, 2);
+  // Perde 1 dia: perdão grátis do mês.
+  r = openDay(r.state, '2026-12-04', false);
+  assert.deepEqual([r.state.current, r.forgiven], [3, true]);
+  // Perde outro dia no mesmo mês: sem perdão grátis, recomeça; o recorde fica.
+  r = openDay(r.state, '2026-12-06', false);
+  assert.deepEqual([r.state.current, r.state.best], [1, 3]);
+  // Premium tem 2 perdões; mês novo zera o uso.
+  let p = openDay(EMPTY, '2026-12-01', true);
+  p = openDay(p.state, '2026-12-03', true);
+  p = openDay(p.state, '2026-12-05', true);
+  assert.equal(p.state.current, 3);
+  p = openDay(p.state, '2026-12-07', true);
+  assert.equal(p.state.current, 1);
+  let m = openDay({ ...EMPTY, current: 6, best: 6, lastDay: '2026-12-30', forgiveMonth: '2026-12', forgivesUsed: 1 }, '2027-01-01', false);
+  assert.deepEqual([m.state.current, m.forgiven, m.milestone], [7, true, 7]);
+
+  const token = await newUser();
+  const today = new Date().toISOString().slice(0, 10);
+  const first = (await call('POST', '/streak/open', { day: today }, token)).json();
+  assert.deepEqual([first.current, first.best, first.openedToday], [1, 1, true]);
+  assert.equal((await call('POST', '/streak/open', { day: today }, token)).json().openedToday, false);
+  assert.equal((await call('POST', '/streak/open', { day: '2030-01-01' }, token)).statusCode, 400);
+  assert.equal((await call('POST', '/streak/open', { day: 'ontem' }, token)).statusCode, 400);
+});
+
+test('aviso de sequência às 20h só para quem ainda não abriu hoje, uma vez', async () => {
+  const token = await newUser();
+  await call('PUT', '/preferences', preferences, token);
+  const uid = token.split(':')[0];
+  await db.query("INSERT INTO streaks (user_id, current, best, last_day) VALUES ($1, 5, 5, '2026-12-08')", [uid]);
+  const fcm = 'fcm-streak-' + randomBytes(10).toString('hex');
+  await call('PUT', '/devices', { token: fcm, timezone: 'America/Sao_Paulo', platform: 'ANDROID' }, token);
+  const sent = [];
+  const run = () => sendDue({ db, send: async (m) => { sent.push(m); return true; }, at: new Date('2026-12-09T23:00:00Z'), log: console });
+  await run();
+  await run();
+  const mine = sent.filter((m) => m.token === fcm && m.body.includes('sequência'));
+  assert.equal(mine.length, 1);
+  assert.match(mine[0].body, /5 dias/);
+  // Quem já abriu hoje não recebe.
+  await db.query("UPDATE streaks SET last_day = '2026-12-09' WHERE user_id = $1", [uid]);
+  await db.query('DELETE FROM push_log WHERE token = $1', [fcm]);
+  sent.length = 0;
+  await run();
+  assert.equal(sent.filter((m) => m.token === fcm && m.body.includes('sequência')).length, 0);
+});

@@ -10,6 +10,8 @@ export function localMoment(timezone, at = new Date()) {
   return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
 }
 
+const STREAK_REMINDER = '20:00';
+
 /** Envia os avisos que estão no horário. Chamado uma vez por minuto. */
 export async function sendDue({ db, send, at = new Date(), log = console }) {
   const { rows: devices } = await db.query(
@@ -28,6 +30,23 @@ export async function sendDue({ db, send, at = new Date(), log = console }) {
         times: JSON.parse(device.times), categories: JSON.parse(device.categories), customMode: device.custom_mode,
       }, device.premium);
       const quotes = await quotesFor({ db, userId: device.user_id, premium: device.premium, customMode: preferences.customMode });
+      // Perto das 20h: se a sequência está para quebrar, um aviso gentil (e só um por dia).
+      if (moment.time === STREAK_REMINDER) {
+        const { rows: streak } = await db.query(
+          `SELECT current FROM streaks WHERE user_id = $1 AND current > 0 AND last_day < $2::date`, [device.user_id, moment.date],
+        );
+        if (streak.length) {
+          const { rows: fresh } = await db.query(
+            "INSERT INTO push_log (token, day, time) VALUES ($1, $2, 'streak') ON CONFLICT DO NOTHING RETURNING 1", [device.token, moment.date],
+          );
+          if (fresh.length) {
+            const days = streak[0].current;
+            const body = `Sua sequência de ${days} ${days === 1 ? 'dia' : 'dias'} está esperando. Abra a frase de hoje para mantê-la.`;
+            if (await send({ token: device.token, title: 'Frase do Dia', body })) sent++;
+            else await db.query('DELETE FROM devices WHERE token = $1', [device.token]);
+          }
+        }
+      }
       const [message] = buildSchedule({
         userId: device.user_id, from: moment.date, days: 1, preferences, quotes,
       }).filter((m) => m.time === moment.time);

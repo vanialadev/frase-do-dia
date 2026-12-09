@@ -1,5 +1,6 @@
 package app.phrases.daily
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.datetime.TimeZone
 
 /** Tudo o que as telas principais precisam, buscado de uma vez. */
@@ -7,6 +8,7 @@ data class Home(
     val preferences: Preferences,
     val plan: List<Message>,
     val favorites: List<Quote>,
+    val streak: Streak? = null,
 )
 
 data class HomeResult(val home: Home? = null, val error: String? = null)
@@ -21,7 +23,10 @@ class QuotesRepository(private val api: Api) {
         val error = errorOf {
             val preferences = api.preferences()
             val plan = api.schedule(Moment.now().date, daysToPlan(preferences.perDay))
-            home = Home(preferences, plan, api.favorites())
+            val favorites = api.favorites()
+            // A sequência é um extra: se falhar, o resto da tela continua funcionando.
+            val streak = try { api.openStreak(Moment.now().date) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            home = Home(preferences, plan, favorites, streak)
         }
         return HomeResult(home, error)
     }

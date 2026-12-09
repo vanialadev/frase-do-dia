@@ -76,6 +76,7 @@ struct TodayView: View {
         let today = Today.companion.of(plan: home.plan, moment: Moment.companion.now())
         ScrollView {
             VStack(spacing: 12) {
+                if let streak = home.streak, streak.current > 0 { StreakCard(streak: streak) }
                 ForEach(today.messages, id: \.time) { message in
                     QuoteCard(home: home, quote: message.quote, time: message.time)
                 }
@@ -86,6 +87,24 @@ struct TodayView: View {
             .padding(16)
         }
         .navigationTitle("Frase do Dia")
+    }
+}
+
+private struct StreakCard: View {
+    let streak: Streak
+
+    var body: some View {
+        let days = streak.current == 1 ? "1 dia" : "\(streak.current) dias"
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Sequência: \(days)").font(.headline)
+            if streak.celebrating { Text("Parabéns! Você chegou a \(days) seguidos.") }
+            Text("Recorde: \(streak.best) · Perdões neste mês: \(streak.forgivesLeft)")
+                .font(.caption).foregroundStyle(.secondary)
+            if streak.forgiven { Text("Um perdão do mês salvou a sua sequência.").font(.caption).foregroundStyle(.secondary) }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 

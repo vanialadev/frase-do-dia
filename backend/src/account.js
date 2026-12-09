@@ -1,5 +1,6 @@
 import { CATEGORIES, CUSTOM, CUSTOM_MODES, LIMITS, PERIODS } from './catalog.js';
 import { quotesFor } from './quotes.js';
+import { EMPTY, FORGIVES, openDay } from './streak.js';
 import { buildSchedule, DEFAULTS, effective } from './schedule.js';
 import { PurchaseError } from './stores.js';
 
@@ -157,6 +158,50 @@ export async function accountRoutes(app, { db, verifyIdToken, verifyApple, verif
     // Frases exclusivas nunca saem para quem não é Premium, nem como reserva.
     const quotes = await quotesFor({ db, userId: id, premium, customMode: preferences.customMode });
     return buildSchedule({ userId: id, from: request.query.from, days: request.query.days, preferences, quotes });
+  });
+
+  // --- Sequência ---
+  async function savedStreak(tx, userId) {
+    const { rows } = await tx.query(
+      `SELECT current, best, to_char(last_day, 'YYYY-MM-DD') AS last_day, forgive_month, forgives_used FROM streaks WHERE user_id = $1`,
+      [userId],
+    );
+    const r = rows[0];
+    return r ? { current: r.current, best: r.best, lastDay: r.last_day, forgiveMonth: r.forgive_month, forgivesUsed: r.forgives_used } : { ...EMPTY };
+  }
+
+  const streakView = (state, premium, day, extra = {}) => ({
+    current: state.current,
+    best: state.best,
+    lastDay: state.lastDay,
+    forgivesLeft: Math.max(0, (premium ? FORGIVES.premium : FORGIVES.free) - (state.forgiveMonth === day.slice(0, 7) ? state.forgivesUsed : 0)),
+    ...extra,
+  });
+
+  // O dia vem do aparelho, mas precisa ser "hoje" em algum fuso do mundo: não dá para adiantar a sequência.
+  const streakSchema = {
+    body: {
+      type: 'object',
+      required: ['day'],
+      properties: { day: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$' } },
+    },
+  };
+
+  app.post('/streak/open', { schema: streakSchema }, async (request, reply) => {
+    const { day } = request.body;
+    const gap = Math.abs(Date.parse(day) - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000;
+    if (!(gap <= 1)) return reply.code(400).send({ error: 'A data do aparelho está errada.' });
+    const { premium } = await subscription(request.account.id);
+    return db.tx(async (tx) => {
+      const before = await savedStreak(tx, request.account.id);
+      const result = openDay(before, day, premium);
+      await tx.query(
+        `INSERT INTO streaks (user_id, current, best, last_day, forgive_month, forgives_used) VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (user_id) DO UPDATE SET current = $2, best = $3, last_day = $4, forgive_month = $5, forgives_used = $6`,
+        [request.account.id, result.state.current, result.state.best, result.state.lastDay, result.state.forgiveMonth, result.state.forgivesUsed],
+      );
+      return streakView(result.state, premium, day, { openedToday: result.openedToday, milestone: result.milestone, forgiven: result.forgiven });
+    });
   });
 
   // --- Frases próprias ---

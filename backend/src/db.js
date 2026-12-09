@@ -40,6 +40,15 @@ CREATE TABLE IF NOT EXISTS favorites (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, quote_id)
 );
+-- Sequência de leitura: um registro por usuário.
+CREATE TABLE IF NOT EXISTS streaks (
+  user_id       text PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  current       integer NOT NULL DEFAULT 0,
+  best          integer NOT NULL DEFAULT 0,
+  last_day      date,
+  forgive_month text,
+  forgives_used integer NOT NULL DEFAULT 0
+);
 -- Aparelhos que recebem avisos pelo Firebase Cloud Messaging.
 CREATE TABLE IF NOT EXISTS devices (
   token      text PRIMARY KEY,

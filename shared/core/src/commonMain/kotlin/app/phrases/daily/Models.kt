@@ -10,6 +10,24 @@ data class Account(val name: String, val email: String, val premium: Boolean = f
 @Serializable
 data class Quote(val id: Int, val text: String, val category: String, val custom: Boolean = false)
 
+/** Sequência de dias lendo a frase. */
+@Serializable
+data class Streak(
+    val current: Int,
+    val best: Int,
+    val lastDay: String? = null,
+    val forgivesLeft: Int = 0,
+    val openedToday: Boolean = false,
+    val milestone: Int? = null,
+    val forgiven: Boolean = false,
+) {
+    /** Marcos comemorados: 7, 30, 100 e 365 dias. */
+    val celebrating: Boolean get() = current in listOf(7, 30, 100, 365)
+}
+
+@Serializable
+data class StreakRequest(val day: String)
+
 /** Frase escrita pelo próprio usuário. */
 @Serializable
 data class CustomQuote(val id: Int, val text: String, val category: String)

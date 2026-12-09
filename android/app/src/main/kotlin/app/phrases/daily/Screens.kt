@@ -44,8 +44,25 @@ fun TodayScreen(home: Home, quotes: QuotesRepository, onToggle: (Quote) -> Unit)
     val today = Today.of(home.plan, Moment.now())
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Frase do Dia", style = MaterialTheme.typography.headlineLarge) }
+        home.streak?.takeIf { it.current > 0 }?.let { streak -> item { StreakCard(streak) } }
         items(today.messages, key = { it.time }) { QuoteCard(it.quote, it.time, home, quotes, onToggle) }
         today.nextTime?.let { item { Text("A próxima chega às $it.") } }
+    }
+}
+
+@Composable
+private fun StreakCard(streak: Streak) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            val days = if (streak.current == 1) "1 dia" else "${streak.current} dias"
+            Text("Sequência: $days", style = MaterialTheme.typography.titleLarge)
+            if (streak.celebrating) Text("Parabéns! Você chegou a $days seguidos.", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "Recorde: ${streak.best} · Perdões neste mês: ${streak.forgivesLeft}",
+                style = MaterialTheme.typography.labelMedium,
+            )
+            if (streak.forgiven) Text("Um perdão do mês salvou a sua sequência.", style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 
