@@ -12,3 +12,7 @@ xcuserdata/
 DerivedData/
 google-services.json
 GoogleService-Info.plist
+
+# Chaves de conta de serviço do Firebase (segredo)
+*-firebase-adminsdk-*.json
+serviceAccount*.json
