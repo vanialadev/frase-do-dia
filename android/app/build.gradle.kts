@@ -12,12 +12,12 @@ if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google
 
 android {
     namespace = "app.phrases.daily"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.phrases.daily"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
         // IDs de TESTE do AdMob. Antes de publicar, troque os do release pelos seus.
