@@ -34,7 +34,7 @@ android {
             buildConfigField("String", "API_URL", "\"$apiUrl\"")
         }
         release {
-            val apiUrl = providers.gradleProperty("apiUrl").getOrElse("https://configure-o-servidor.invalid")
+            val apiUrl = providers.gradleProperty("apiUrl").getOrElse("https://frase-do-dia-api.onrender.com")
             buildConfigField("String", "API_URL", "\"$apiUrl\"")
         }
     }

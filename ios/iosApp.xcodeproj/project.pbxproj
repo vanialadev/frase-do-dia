@@ -46,7 +46,7 @@
 			INFOPLIST_FILE = Info.plist;
 			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 			OTHER_LDFLAGS = ("$(inherited)", "-ObjC", "-framework", Shared);
-			API_URL = "https://configure-o-servidor.invalid";
+			API_URL = "https://frase-do-dia-api.onrender.com";
 			PRODUCT_BUNDLE_IDENTIFIER = app.phrases.daily;
 			PRODUCT_NAME = FraseDoDia;
 			SWIFT_VERSION = 5.0;
