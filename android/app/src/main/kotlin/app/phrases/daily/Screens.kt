@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +50,50 @@ fun TodayScreen(home: Home, quotes: QuotesRepository, onToggle: (Quote) -> Unit)
         items(today.messages, key = { it.time }) { QuoteCard(it.quote, it.time, home, quotes, onToggle) }
         today.nextTime?.let { item { Text("A próxima chega às $it.") } }
     }
+}
+
+/** Escolhe o formato e o fundo do cartão, ou compartilha só o texto. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ShareDialog(quote: Quote, home: Home, quotes: QuotesRepository, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var format by remember { mutableStateOf(CardFormat.STORIES) }
+    var background by remember { mutableStateOf(CardBackground.DAWN) }
+    val premium = home.preferences.premium
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Compartilhar") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Formato", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CardFormat.entries.forEach { FilterChip(selected = format == it, onClick = { format = it }, label = { Text(it.label) }) }
+                }
+                Text("Fundo", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CardBackground.entries.forEach {
+                        val locked = it.premium && !premium
+                        FilterChip(
+                            selected = background == it,
+                            onClick = { background = it },
+                            enabled = !locked,
+                            label = { Text(if (locked) "${it.label} (Premium)" else it.label) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val category = home.preferences.categoryName(quote.category)
+                ShareCard.share(context, ShareCard.render(quote.text, category, format, background))
+                onDismiss()
+            }) { Text("Compartilhar imagem") }
+        },
+        dismissButton = {
+            TextButton(onClick = { context.share(quotes.shareText(quote)); onDismiss() }) { Text("Só texto") }
+        },
+    )
 }
 
 @Composable
@@ -79,6 +125,10 @@ fun FavoritesScreen(home: Home, quotes: QuotesRepository, onToggle: (Quote) -> U
 private fun QuoteCard(quote: Quote, time: String?, home: Home, quotes: QuotesRepository, onToggle: (Quote) -> Unit) {
     val context = LocalContext.current
     val favorite = home.favorites.any { it.id == quote.id }
+    var sharing by remember { mutableStateOf(false) }
+    if (sharing) {
+        ShareDialog(quote, home, quotes, onDismiss = { sharing = false })
+    }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp)) {
             val category = home.preferences.categoryName(quote.category)
@@ -92,7 +142,7 @@ private fun QuoteCard(quote: Quote, time: String?, home: Home, quotes: QuotesRep
                         contentDescription = if (favorite) "Remover dos favoritos" else "Favoritar",
                     )
                 }
-                IconButton(onClick = { context.share(quotes.shareText(quote)) }) {
+                IconButton(onClick = { sharing = true }) {
                     Icon(Icons.Filled.Share, contentDescription = "Compartilhar")
                 }
             }

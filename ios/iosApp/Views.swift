@@ -133,6 +133,7 @@ private struct QuoteCard: View {
     let quote: Quote
     let time: String?
     @EnvironmentObject private var model: AppModel
+    @State private var sharing = false
 
     var body: some View {
         let favorite = home.favorites.contains { $0.id == quote.id }
@@ -151,7 +152,7 @@ private struct QuoteCard: View {
                     }
                     .accessibilityLabel(favorite ? "Remover dos favoritos" : "Favoritar")
                 }
-                ShareLink(item: model.quotes.shareText(quote: quote)) {
+                Button { sharing = true } label: {
                     Image(systemName: "square.and.arrow.up")
                 }
                 .accessibilityLabel("Compartilhar")
@@ -161,6 +162,7 @@ private struct QuoteCard: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+        .sheet(isPresented: $sharing) { ShareSheet(quote: quote, home: home) }
     }
 }
 
